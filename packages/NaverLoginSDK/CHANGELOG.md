@@ -1,3 +1,8 @@
+## 4.0.0
+* Migrate Android plugin to support AGP 9+ built-in Kotlin (remove `kotlin-android` plugin and migrate `kotlinOptions` to `kotlin.compilerOptions`)
+* **Breaking Change**: Require minimum Flutter SDK `>=3.44.0`
+* Update example app Android configuration to AGP 9.1.0 / Gradle 9.3.1 with built-in Kotlin
+
 ## 3.2.0
 * Update login, logout function return value as asynchronous
 * Fixed NaverLogin, Logout ButtonAsset Image use possible
