@@ -35,6 +35,14 @@ iOS와 Android OS만을 지원합니다. 아래의 가이드라인에 따라서 
 flutter pub add naver_login_sdk
 ```
 
+### 요구사항 (`4.0.0+`)
+| 플랫폼 / 도구 | 최소 요구사항 |
+|---------------|---------------|
+| Flutter SDK   | `>=3.44.0` (Breaking Change) |
+| Dart SDK      | `^3.5.3` |
+| iOS           | `15.0+` / Xcode `16.0+` (Swift Package Manager 및 CocoaPods 지원) |
+| Android       | `compileSdk 35` / `minSdk 23` / `JDK 17+` (AGP 9+ built-in Kotlin 지원) |
+
 <br/>
 
 ## Common
@@ -52,9 +60,12 @@ iOS는 Android와 다르게 'URL Scheme'이라는 것을 꼭 추가해주어야 
 <br/>
 
 ## iOS
-| iOS | IDE |
-|-----|-----|
-| 15.0 🔼 | Xcode 16.0 🔼 |
+| iOS | IDE | 의존성 관리자 |
+|-----|-----|---------------|
+| 15.0 🔼 | Xcode 16.0 🔼 | Swift Package Manager / CocoaPods |
+
+* **Swift Package Manager (SPM)**: 별도 Podfile 설정 없이 기본 지원됩니다(`Package.swift`에서 [naveridlogin-sdk-ios-swift](https://github.com/naver/naveridlogin-sdk-ios-swift) `5.2.1+` 사용).
+* **CocoaPods**: CocoaPods를 사용하는 경우 `ios/Podfile`에 `platform :ios, '15.0'` 이상을 지정해주세요.
 
 [iOS개발가이드](https://developers.naver.com/docs/login/ios/ios.md)를 참고하시면서 내용을 이해하면 더욱 도움이 됩니다. <br/><br/>
 작업하시려는 iOS의 Info.plist파일에 아래와 같이 추가해주세요. <br/>
@@ -88,6 +99,7 @@ iOS는 Android와 다르게 'URL Scheme'이라는 것을 꼭 추가해주어야 
 
 AppDelegate에서 `func application(_ app: UIApplication, open url: URL, options:...)`오버라이드 함수를 사용하고 있다면 URL Scheme를 확인하거나 다음과 같이 return해주세요. <br/>
 특별한 일이 없다면 URL Scheme을 확인하지 않고 `super.application(...)`으로 return하면 되겠습니다.
+> 참고: `UIScene` 라이프사이클(`FlutterSceneDelegate` / `FlutterImplicitEngineDelegate`)을 사용하는 앱에서는 Flutter 플러그인 라이프사이클 델리게이트가 미처리 URL 컨텍스트를 전달합니다. 커스텀 `SceneDelegate`를 직접 구현한 경우 `FlutterPluginSceneLifeCycleDelegate`(또는 `NidOAuth.shared.handleURL`)로 URL이 전달되도록 구성해주세요.
 
 #### AppDelegate.swift
 ```swift
@@ -105,12 +117,13 @@ AppDelegate에서 `func application(_ app: UIApplication, open url: URL, options
 <br/>
 
 ## Android
-| Target SDK | JDK |
-|------------|-----|
-| API 35 🔼  | 11 🔼 |
+| Compile SDK | Min SDK | JDK (Gradle) |
+|-------------|---------|--------------|
+| API 35 🔼   | 23 🔼   | 17 🔼        |
 
 [Android개발가이드](https://developers.naver.com/docs/login/android/android.md)를 참고하시면서 내용을 이해하면 더욱 도움이 됩니다.<br/>
-Android는 따로 설정이 필요하지 않습니다. 정말 다행이죠? </br></br>
+Android는 따로 설정이 필요하지 않습니다. 정말 다행이죠? </br>
+* Flutter `>=3.44.0` 및 JDK 17+ 환경에서 AGP 9+ built-in Kotlin(`android.builtInKotlin=true`)과 기존 AGP 8.x를 모두 지원합니다.<br/></br>
 만약에 `proguard-rules.pro`를 사용하신다면 다음과 같이 설정해주세요.
 
 `3.0.0`버전 [retrofit pro](https://github.com/square/retrofit/blob/trunk/retrofit/src/main/resources/META-INF/proguard/retrofit2.pro)추가
@@ -207,6 +220,7 @@ NaverLoginSDK.login(callback: OAuthLoginCallback(
   onFailure: (httpStatus, message) {
     Log.w("onFailure.. httpStatus:$httpStatus, message:$message");
   },
+));
 ```
 
 <br/>
@@ -223,7 +237,7 @@ NaverLoginSDK.login(callback: OAuthLoginCallback(
 1. `logout()`함수는 클라이언트에 저장된 토큰만 삭제됩니다. 그 뜻은 현재 사용하고 있는 스마트폰에서만 정보가 초기화 되는 것 입니다. <br/>
 2. `release()`함수는 클라이언트&서버 모두 토큰이 삭제됩니다. 모든 것이 초기화된다고 생각하시면 되겠습니다.<br/>
 
-`logout()`함수는 따로 콜백 리스너가 없지만, `release()`함수는 `OAuthLoginCallback`콜백 리스너를 사용할 수 있습니다.
+`logout()`함수는 `OAuthLogoutCallback` 리스너를 지원하며, 클라이언트와 서버 토큰을 모두 해제하려면 `logout(isForced: true)`를 사용해주세요(`release()` 대체).
 
 ```dart
 final bool isLogout = await NaverLoginSDK.logout();

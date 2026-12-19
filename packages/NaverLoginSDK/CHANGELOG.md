@@ -2,8 +2,11 @@
 * Migrate Android plugin to support AGP 9+ built-in Kotlin (remove `kotlin-android` plugin and migrate `kotlinOptions` to `kotlin.compilerOptions`)
 * Migrate iOS plugin to Naver iOS Swift SDK `5.2.1` (`NidThirdPartyLogin`) and add Swift Package Manager (`Package.swift`) support alongside CocoaPods
 * Remove `Alamofire` dependency on iOS by using `NidOAuth.shared.getUserProfile`
-* **Breaking Change**: Require minimum Flutter SDK `>=3.44.0` and minimum iOS deployment target `15.0` (Xcode `16.0+`)
+* **Breaking Change**: Require minimum Flutter SDK `>=3.44.0` (JDK `17+` for Android builds) and minimum iOS deployment target `15.0` (Xcode `16.0+`)
 * Update example app Android (AGP 9.1.0 / Gradle 9.3.1 / built-in Kotlin) and iOS (iOS 15.0 / UIScene) configurations
+
+## 3.2.1
+* Comment out `screenshots` in `pubspec.yaml` and update README descriptions
 
 ## 3.2.0
 * Update login, logout function return value as asynchronous

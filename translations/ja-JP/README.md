@@ -36,6 +36,14 @@ Naverは韓国を代表するウェブサービスです。ほぼすべての国
 flutter pub add naver_login_sdk
 ```
 
+### 動作要件 (`4.0.0+`)
+| プラットフォーム / ツール | 最小要件 |
+|-------------------------|----------|
+| Flutter SDK             | `>=3.44.0` (Breaking Change) |
+| Dart SDK                | `^3.5.3` |
+| iOS                     | `15.0+` / Xcode `16.0+` (Swift Package Manager・CocoaPods 対応) |
+| Android                 | `compileSdk 35` / `minSdk 23` / `JDK 17+` (AGP 9+ built-in Kotlin 対応) |
+
 <br/>
 
 ## Common
@@ -59,9 +67,12 @@ iOSの場合は、Androidとは異なり**「URLスキーム」** を必ず追�
 <br/>
 
 ## iOS
-| iOS | IDE |
-|-----|-----|
-| 15.0 🔼 | Xcode 16.0 🔼 |
+| iOS | IDE | 依存関係マネージャー |
+|-----|-----|----------------------|
+| 15.0 🔼 | Xcode 16.0 🔼 | Swift Package Manager / CocoaPods |
+
+* **Swift Package Manager (SPM)**: 追加の Podfile 設定なしでそのまま利用できます（`Package.swift` にて [naveridlogin-sdk-ios-swift](https://github.com/naver/naveridlogin-sdk-ios-swift) `5.2.1+` を使用）。
+* **CocoaPods**: CocoaPods を使用する場合は、`ios/Podfile` に `platform :ios, '15.0'` 以上を指定してください。
 
 Refer to [the iOS Development Guide](https://developers.naver.com/docs/login/ios/ios.md) for better understanding. <br/><br/>
 作業するiOSのInfo.plistファイルに、以下のように追記してください。<br/>
@@ -97,6 +108,7 @@ AppDelegateで `func application(_ app: UIApplication, open url: URL, options:..
 URL Schemeを確認するか、次のようにreturnしてください。  <br/>
 
 特別な理由がない限り、URL Schemeを確認せずに `super.application(...)` でreturnすれば問題ありません。
+> 注意: `UIScene` ライフサイクル（`FlutterSceneDelegate` / `FlutterImplicitEngineDelegate`）を使用しているアプリでは、Flutter のプラグインライフサイクルデリゲート経由で未処理の URL コンテキストが転送されます。カスタム `SceneDelegate` を使用している場合は、`FlutterPluginSceneLifeCycleDelegate`（または `NidOAuth.shared.handleURL`）へ URL が渡されるように実装してください。
 
 #### AppDelegate.swift
 ```swift
@@ -114,12 +126,13 @@ URL Schemeを確認するか、次のようにreturnしてください。  <br/>
 <br/>
 
 ## Android
-| Target SDK | JDK |
-|------------|-----|
-| API 35 🔼  | 11 🔼 |
+| Compile SDK | Min SDK | JDK (Gradle) |
+|-------------|---------|--------------|
+| API 35 🔼   | 23 🔼   | 17 🔼        |
 
 Refer to [the Android Development Guide](https://developers.naver.com/docs/login/android/android.md) for better understanding. <br/>
-Androidは特別な設定が必要ありません。本当に助かりますよね？ 😊 </br></br>
+Androidは特別な設定が必要ありません。本当に助かりますよね？ 😊 </br>
+* Flutter `>=3.44.0` および JDK 17+ 環境にて、AGP 9+ built-in Kotlin（`android.builtInKotlin=true`）と従来の AGP 8.x の両方に対応しています。<br/></br>
 もし `proguard-rules.pro` を使用する場合は、次のように設定してください。
 
 `3.0.0`バージョン [retrofit pro](https://github.com/square/retrofit/blob/trunk/retrofit/src/main/resources/META-INF/proguard/retrofit2.pro)追加.
@@ -217,6 +230,7 @@ NaverLoginSDK.login(callback: OAuthLoginCallback(
   onFailure: (httpStatus, message) {
     Log.w("onFailure.. httpStatus:$httpStatus, message:$message");
   },
+));
 ```
 
 <br/>
@@ -234,7 +248,7 @@ NaverLoginSDK.login(callback: OAuthLoginCallback(
 1. `logout()` 関数は、クライアントに保存されたトークンのみを削除します。つまり、現在使用しているスマートフォンでのみ情報が初期化されます。
 2. `release()` 関数は、クライアントおよびサーバーの両方でトークンを削除します。すべてが初期化された状態になります。
 
-`logout()` 関数にはコールバックリスナーはありませんが、`release()` 関数には`OAuthLoginCallback` コールバックリスナーを使用できます。
+`logout()` 関数は `OAuthLogoutCallback` リスナーに対応しており、クライアントおよびサーバーの両方でトークンを削除する場合は `logout(isForced: true)` を使用してください（`release()` の代替）。
 ```dart
 final bool isLogout = await NaverLoginSDK.logout();
 

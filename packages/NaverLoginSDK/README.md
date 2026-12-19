@@ -33,6 +33,14 @@ Please refer to this [https://pub.dev/packages/naver_login_sdk/install](https://
 flutter pub add naver_login_sdk
 ```
 
+### Requirements (`4.0.0+`)
+| Platform / Tool | Minimum Requirement |
+|-----------------|---------------------|
+| Flutter SDK     | `>=3.44.0` (Breaking Change) |
+| Dart SDK        | `^3.5.3` |
+| iOS             | `15.0+` / Xcode `16.0+` (Swift Package Manager & CocoaPods supported) |
+| Android         | `compileSdk 35` / `minSdk 23` / `JDK 17+` (AGP 9+ built-in Kotlin supported) |
+
 <br/>
 
 ## Common
@@ -50,9 +58,12 @@ For the Download URL, you can enter anything if there is no specific website.<br
 <br/>
 
 ## iOS
-| iOS | IDE |
-|-----|-----|
-| 15.0 🔼 | Xcode 16.0 🔼 |
+| iOS | IDE | Dependency Manager |
+|-----|-----|--------------------|
+| 15.0 🔼 | Xcode 16.0 🔼 | Swift Package Manager / CocoaPods |
+
+* **Swift Package Manager (SPM)**: Supported out of the box (`Package.swift` uses [naveridlogin-sdk-ios-swift](https://github.com/naver/naveridlogin-sdk-ios-swift) `5.2.1+`). No Podfile configuration is needed.
+* **CocoaPods**: If your project uses CocoaPods, ensure your `ios/Podfile` sets `platform :ios, '15.0'` or higher.
 
 Refer to [the iOS Development Guide](https://developers.naver.com/docs/login/ios/ios.md) for better understanding. <br/><br/>
 Add the following code to the Info.plist file of your iOS project. <br/>
@@ -88,6 +99,7 @@ If you are using the overridden function `func application(_ app: UIApplication,
 you can check the URL Scheme or return it as follows. <br/>
 
 If there are no special conditions, simply return with `super.application(...)` without checking the URL Scheme.
+> Note: If your app has migrated to the `UIScene` lifecycle (`FlutterSceneDelegate` / `FlutterImplicitEngineDelegate`), Flutter forwards unhandled URL contexts through its plugin lifecycle delegate. If you use a custom `SceneDelegate`, make sure incoming URLs are forwarded to Flutter's `FlutterPluginSceneLifeCycleDelegate` (or `NidOAuth.shared.handleURL`).
 
 #### AppDelegate.swift
 ```swift
@@ -105,12 +117,13 @@ If there are no special conditions, simply return with `super.application(...)` 
 <br/>
 
 ## Android
-| Target SDK | JDK |
-|------------|-----|
-| API 35 🔼  | 11 🔼 |
+| Compile SDK | Min SDK | JDK (Gradle) |
+|-------------|---------|--------------|
+| API 35 🔼   | 23 🔼   | 17 🔼        |
 
 Refer to [the Android Development Guide](https://developers.naver.com/docs/login/android/android.md) for better understanding. <br/>
-For Android, no additional settings are required. Isn't that great? </br></br>
+For Android, no additional settings are required. Isn't that great? </br>
+* Supports AGP 9+ built-in Kotlin (`android.builtInKotlin=true`) as well as AGP 8.x (requires Flutter `>=3.44.0` and JDK 17+).<br/></br>
 If you are using `proguard-rules.pro`, please configure it as follows.
 
 `3.0.0`version add [retrofit pro](https://github.com/square/retrofit/blob/trunk/retrofit/src/main/resources/META-INF/proguard/retrofit2.pro)
@@ -211,6 +224,7 @@ NaverLoginSDK.login(callback: OAuthLoginCallback(
   onFailure: (httpStatus, message) {
     Log.w("onFailure.. httpStatus:$httpStatus, message:$message");
   },
+));
 ```
 
 
@@ -229,7 +243,7 @@ You should also know how to 'logout' after logging in. There are two ways to do 
 1. The `logout()` function only deletes the token stored on the client side. This means the information is reset only on the current smartphone.
 2. The `release()` function deletes tokens on both the client and server sides, resetting everything.
 
-The `logout()` function does not have a callback listener, but the `release()` function can use the `OAuthLoginCallback` listener.
+`logout()` supports `OAuthLogoutCallback`, and `logout(isForced: true)` replaces the deprecated `release()` function to unlink the account on both client and server.
 
 
 ```dart
