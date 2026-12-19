@@ -34,6 +34,33 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
+  /// Show a toast-like message (SnackBar) and write the same message to the log.
+  void _toast(String message) {
+    Log.i(message);
+    if (!mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+  }
+
+  OAuthLoginCallback _loginCallback(String tag) {
+    return OAuthLoginCallback(
+      onSuccess: () => _toast("$tag onSuccess"),
+      onFailure: (httpStatus, message) =>
+          _toast("$tag onFailure\nhttpStatus:$httpStatus\nmessage:$message"),
+      onError: (errorCode, message) =>
+          _toast("$tag onError\nerrorCode:$errorCode\nmessage:$message"),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -51,14 +78,16 @@ class _MyAppState extends State<MyApp> {
                 children: [
                   NaverLoginButton(
                     onPressed: (userProfile) {
-                      Log.d('naver login button userProfile:$userProfile');
+                      _toast(userProfile == null
+                          ? 'NaverLoginButton: login failed (userProfile:null)'
+                          : 'NaverLoginButton: $userProfile');
                     },
                     width: 200,
                   ),
                   SizedBox(height: 9.0,),
                   NaverLogoutButton(
                     onPressed: (isLogout) {
-                      Log.d('naver logout button isLogout:$isLogout');
+                      _toast('NaverLogoutButton isLogout:$isLogout');
                     },
                     // custom
                     style: NaverLogoutButtonStyle(
@@ -70,27 +99,23 @@ class _MyAppState extends State<MyApp> {
                   SizedBox(height: 12.0,),
                   ElevatedButton(
                     onPressed: () async {
-                      final bool isLogin = await NaverLoginSDK.login();
-                      Log.d('isLogin:$isLogin');
+                      final bool isLogin = await NaverLoginSDK.login(
+                        callback: _loginCallback("login"),
+                      );
+                      if (!isLogin) {
+                        _toast('login result: false');
+                        return;
+                      }
 
                       final userProfile = await NaverLoginSDK.profile();
-                      Log.i('userProfile:$userProfile');
+                      _toast('login result: true\nuserProfile:$userProfile');
                     },
                     child: Text("Login"),
                   ),
                   ElevatedButton(
                     onPressed: () {
-                      NaverLoginSDK.refresh(callback: OAuthLoginCallback(
-                        onSuccess: () {
-                          Log.d("onSuccess..");
-                        },
-                        onFailure: (httpStatus, message) {
-                          Log.w("onFailure.. httpStatus:$httpStatus, message:$message");
-                        },
-                        onError: (errorCode, message) {
-                          Log.e("onError.. errorCode:$errorCode, message:$message");
-                        },
-                      ));
+                      // ignore: deprecated_member_use
+                      NaverLoginSDK.refresh(callback: _loginCallback("refresh"));
                     },
                     child: Text("Refresh"),
                   ),
@@ -98,15 +123,14 @@ class _MyAppState extends State<MyApp> {
                     onPressed: () {
                       NaverLoginSDK.profile(callback: ProfileCallback(
                         onError: (errorCode, message) {
-                          Log.e("onError.. message:$message");
+                          _toast("profile onError\nerrorCode:$errorCode\nmessage:$message");
                         },
                         onFailure: (httpStatus, message) {
-                          Log.w("onFailure.. httpsStatus:$httpStatus, message:$message");
+                          _toast("profile onFailure\nhttpStatus:$httpStatus\nmessage:$message");
                         },
                         onSuccess: (resultCode, message, response) {
-                          Log.i("onSuccess.. resultCode:$resultCode, message:$message, profile:$response");
                           final profile = NaverLoginProfile.fromJson(response: response);
-                          Log.i("profile:$profile");
+                          _toast("profile onSuccess\nresultCode:$resultCode, message:$message\n$profile");
                         },
                       ));
                     },
@@ -116,10 +140,10 @@ class _MyAppState extends State<MyApp> {
                     onPressed: () {
                       NaverLoginSDK.logout(callback: OAuthLogoutCallback(
                         onSuccess: () {
-                          Log.d("onSuccess..");
+                          _toast("logout onSuccess");
                         },
                         onFailure: (httpStatus, message) {
-                          Log.w("onFailure.. httpStatus:$httpStatus, message:$message");
+                          _toast("logout onFailure\nhttpStatus:$httpStatus\nmessage:$message");
                         },
                       ));
                     },
@@ -128,42 +152,42 @@ class _MyAppState extends State<MyApp> {
                   ElevatedButton(
                     onPressed: () async {
                       final bool isLogoutRelease = await NaverLoginSDK.logout(isForced: true);
-                      Log.d('isLogoutRelease:$isLogoutRelease');
+                      _toast('release isLogoutRelease:$isLogoutRelease');
                     },
                     child: Text("Release"),
                   ),
                   ElevatedButton(
                     onPressed: () async {
                       final String version = await NaverLoginSDK.getVersion();
-                      Log.i("getVersion:$version");
+                      _toast("getVersion:$version");
                     },
                     child: Text("Version"),
                   ),
                   ElevatedButton(
                     onPressed: () async {
                       final tokenType = await NaverLoginSDK.getTokenType();
-                      Log.i("tokenType:$tokenType");
+                      _toast("tokenType:$tokenType");
                     },
                     child: Text("TokenType"),
                   ),
                   ElevatedButton(
                     onPressed: () async {
                       final expireAt = await NaverLoginSDK.getExpireAt();
-                      Log.i("expireAt:$expireAt");
+                      _toast("expireAt:$expireAt");
                     },
                     child: Text("ExpireAt(Time)"),
                   ),
                   ElevatedButton(
                     onPressed: () async {
                       final accessToken = await NaverLoginSDK.getAccessToken();
-                      Log.i("accessToken:$accessToken");
+                      _toast("accessToken:$accessToken");
                     },
                     child: Text("AccessToken"),
                   ),
                   ElevatedButton(
                     onPressed: () async {
                       final refreshToken = await NaverLoginSDK.getRefreshToken();
-                      Log.i("refreshToken:$refreshToken");
+                      _toast("refreshToken:$refreshToken");
                     },
                     child: Text("RefreshToken"),
                   ),

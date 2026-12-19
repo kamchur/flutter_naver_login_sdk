@@ -1,28 +1,29 @@
 PODS:
   - Flutter (1.0.0)
-  - integration_test (0.0.1):
+  - naver_login_sdk (4.0.0):
     - Flutter
-  - naver_login_sdk (0.0.1):
-    - Flutter
+    - NidThirdPartyLogin (~> 5.2.1)
+  - NidThirdPartyLogin (5.2.1)
 
 DEPENDENCIES:
   - Flutter (from `Flutter`)
-  - integration_test (from `.symlinks/plugins/integration_test/ios`)
   - naver_login_sdk (from `.symlinks/plugins/naver_login_sdk/ios`)
+
+SPEC REPOS:
+  trunk:
+    - NidThirdPartyLogin
 
 EXTERNAL SOURCES:
   Flutter:
     :path: Flutter
-  integration_test:
-    :path: ".symlinks/plugins/integration_test/ios"
   naver_login_sdk:
     :path: ".symlinks/plugins/naver_login_sdk/ios"
 
 SPEC CHECKSUMS:
-  Flutter: e0871f40cf51350855a761d2e70bf5af5b9b5de7
-  integration_test: 252f60fa39af5e17c3aa9899d35d908a0721b573
-  naver_login_sdk: 7e96c5b275fa3d1a12b1414c8234779354617b77
+  Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
+  naver_login_sdk: 2b8a84761e33358195bb98ca382bfe6379fc8b9f
+  NidThirdPartyLogin: d6c2d0e04ab1486ec34482a9d0af8ac3112cacdc
 
-PODFILE CHECKSUM: 7be2f5f74864d463a8ad433546ed1de7e0f29aef
+PODFILE CHECKSUM: 9c46fd01abff66081b39f5fa5767b3f1d0b11d76
 
-COCOAPODS: 1.16.2
+COCOAPODS: 1.17.0

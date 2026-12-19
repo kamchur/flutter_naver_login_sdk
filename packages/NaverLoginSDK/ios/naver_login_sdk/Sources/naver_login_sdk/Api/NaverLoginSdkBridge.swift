@@ -5,225 +5,268 @@
 //  Created by Lagerstroemia-Indica on 11/18/24.
 //
 
+import Flutter
 import Foundation
-import NaverThirdPartyLogin
-import Alamofire
+import NidThirdPartyLogin
 
 extension NaverLoginSdkPlugin: NaverLoginSdkProtocol {
-    func initialize(args arguments: [String: String]?) {
-        if arguments != nil {
-            // print("NaverLoginSdkBridge.. arguments:\(arguments)")
-            naverConnection = NaverThirdPartyLoginConnection.getSharedInstance()
-            self.naverConnection?.delegate = self
-            
-            // NaverLogin into NaverApplication
-            // 2025 Wednesday April 16 - check naverapp installed.
-            if self.naverConnection != nil && self.naverConnection!.isPossibleToOpenNaverApp() {
-                self.naverConnection?.isNaverAppOauthEnable = true
-            } else {
-                self.naverConnection?.isNaverAppOauthEnable = false
-            }
-            
-            // NaverLogin by SafariViewController
-            self.naverConnection?.isInAppOauthEnable = true
-            // NaverLogin screen direction - default: Portrait
-            self.naverConnection?.setOnlyPortraitSupportInIphone(true)
-        
-            
-            /// Login Default Setting
-            // naverConnection.serviceUrlScheme = arguments[NaverLoginSdkConstant.Value.UrlScheme]
-            self.naverConnection?.serviceUrlScheme = arguments![NaverLoginSdkConstant.Value.urlScheme]
-            self.naverConnection?.consumerKey = arguments![NaverLoginSdkConstant.Value.clientId]
-            self.naverConnection?.consumerSecret = arguments![NaverLoginSdkConstant.Value.clientSecret]
-            self.naverConnection?.appName = arguments![NaverLoginSdkConstant.Value.clientName]
-            
-            // 2026-02-20-Fri, initialize function return true value.
-            if self.flutterResult != nil {
-                self.flutterResult!(true)
-            }
-        } else {
-            // 2026-02-20-Fri, initialize function return false value.
-            if self.flutterResult != nil {
-                self.flutterResult!(false)
-            }
+    func initialize(args arguments: [String: String]?, result: @escaping FlutterResult) {
+        guard let arguments,
+              let urlScheme = arguments[NaverLoginSdkConstant.Value.urlScheme],
+              let clientId = arguments[NaverLoginSdkConstant.Value.clientId],
+              let clientSecret = arguments[NaverLoginSdkConstant.Value.clientSecret],
+              let clientName = arguments[NaverLoginSdkConstant.Value.clientName] else {
+            result(false)
+            return
         }
-        
-        // 2026-02-20-Fri, flutterResult function clear
-        self.flutterResult = nil
-    }
-    
-    /// Login and get AccessToken
-    ///
-    /// BackButton Pressed  --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
-    /// > open url:flutterNaverLogin://thirdPartyLoginResult?version=2&code=2
-    /// > NaverLoginSdkDelegate.. oauthConnection 'didFailAuthorizationWithReceive' receiveType:THIRDPARTYLOGIN_RECEIVE_TYPE(rawValue: 2)
-    ///
-    /// UserCancel  --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
-    /// > open Url flutterNaverLogin://thirdPartyLoginResult?version=2&code=10
-    /// > NaverLoginSdkDelegate.. oauthConnection 'didFailAuthorizationWithReceive' receiveType:THIRDPARTYLOGIN_RECEIVE_TYPE(rawValue: 10)
-    ///
-    /// Success --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
-    /// > url:flutterNaverLogin://thirdPartyLoginResult?version=2&code=0&authCode=rhEdoFKee0o5zlSpH3
-    /// > NaverLoginSdkDelegate.. oauthConnection 'didFinishAuthorizationWithResult' receiveType:THIRDPARTYLOGIN_RECEIVE_TYPE(rawValue: 0)
-    /// > NaverLoginSdkDelegate.. oauth20Connection 'DidFinishRequest' ACTokenWithAuthCode
-    ///
-    /// ReCall [authenticate] function when is Login State,
-    /// > NaverLoginSdkDelegate.. oauth20Connection 'DidFinishRequest' ACTokenWithAuthCode
-    ///
-    /// Wednesday, March 19 2025
-    /// Use only NaverApplication for Login
-    ///
-    /// If naverapp not installed return error message to user.
-    func authenticate() {
-        // naverConnection = NaverThirdPartyLoginConnection.getSharedInstance()
-        
-        self.naverConnection?.requestThirdPartyLogin()
-//        if self.naverConnection != nil && self.naverConnection!.isPossibleToOpenNaverApp() {
-//            self.naverConnection?.requestThirdPartyLogin()
-//        } else {
-//            // AppStore NaverApp
-//            // self.naverConnection?.openAppStoreForNaverApp()
-//            if self.sink != nil {
-//                let errorCode = -1
-//                let message = "naverapp_not_installed"
-//                self.sink!([NaverLoginSdkConstant.Key.NaverLoginEventCallback.onError: [errorCode, message]])
-//            }
-//        }
-    }
-    
-    /// Success
-    /// > oauth20ConnectionDidFinishRequestACTokenWithRefreshToken
-    /// > NaverLoginSdkDelegate.. oauth20Connection 'DidFinishRequest' ACTokenWithRefreshToken
-    ///
-    /// Failure
-    /// > didFailWithError
-    /// > NaverLoginSdkDelegate.. oauth20Connection 'didFailWithError' : Optional(Error Domain=https://nid.naver.com Code=3 "invalid_request" UserInfo={NSLocalizedDescription=invalid_request})
-    /// 
-    /// When is not Login state.
-    /// > NaverLoginSdkDelegate.. oauthConnection 'didFailAuthorizationWithReceive' receiveType:THIRDPARTYLOGIN_RECEIVE_TYPE(rawValue: 1)
-    func refresh() {
-        self.naverConnection?.requestAccessTokenWithRefreshToken()
-    }
-    
-    /// Remove Token client. (Some of)
-    ///
-    /// Called 'logout' when is not login > open url:flutterNaverLogin://thirdPartyLoginResult?version=2&code=1
-    func logout() {
-        // naverConnection = NaverThirdPartyLoginConnection.getSharedInstance()
-        self.naverConnection?.resetToken()
-        
-        if self.flutterResult != nil {
-            self.flutterResult!(true)
-        }
-        
-        self.flutterResult = nil
-    }
-    
-    /// Remove Token client and server. (All of)
-    ///
-    /// Called 'release' when is not login > open url:flutterNaverLogin://thirdPartyLoginResult?version=2&code=1
-    ///
-    /// Called [release] function when is login state
-    /// > NaverLoginSdkDelegate.. oauth20Connection 'DidFinish' DeleteToken
-    ///
-    /// Recalled [release] function when is not login state
-    /// > open url:flutterNaverLogin://thirdPartyLoginResult?version=2&code=1
-    /// > NaverLoginSdkDelegate.. oauthConnection 'didFailAuthorizationWithReceive' receiveType:THIRDPARTYLOGIN_RECEIVE_TYPE(rawValue: 1)
-    func release () {
-        // naverConnection = NaverThirdPartyLoginConnection.getSharedInstance()
-        self.naverConnection?.requestDeleteToken()
-    }
-    
-    /// resultCode, message, response
-    func profile() {
-        if self.naverConnection != nil && self.naverConnection!.isValidAccessTokenExpireTimeNow() {
-            guard let tokenType: String = naverConnection!.tokenType,
-                  let accessToken: String = naverConnection!.accessToken else { return }
-            guard let url = URL(string: "https://openapi.naver.com/v1/nid/me") else { return }
-            
-            let authroization = "\(tokenType) \(accessToken)"
-            
-            let request = AF.request(
-                url,
-                method: .get,
-                parameters: nil,
-                encoding: JSONEncoding.default,
-                headers: ["Authorization": authroization]
+
+        if !isInitialized {
+            NidOAuth.shared.initialize(
+                appName: clientName,
+                clientId: clientId,
+                clientSecret: clientSecret,
+                urlScheme: urlScheme
             )
-            
-            request.responseDecodable(of: NaverUserProfile.self) { response in
-                // guard let result = response.value as? [String: Any] else { return }
-                // print("response:\(response)")
-                // print("response.result:\(response.result)")
-                switch response.result {
-                case .success(let profile):
-                    // print("success.. profile:\(profile)")
-                    let resultCode = profile.resultcode
-                    let message = profile.message
-                    let response = profile.response
-                    
+            NidOAuth.shared.setLoginBehavior(.appPreferredWithInAppBrowserFallback)
+            isInitialized = true
+        }
+
+        result(true)
+    }
+
+    func authenticate(result: @escaping FlutterResult) {
+        guard isInitialized else {
+            emitFailure(code: "INITIALIZE_NOT_CALLED", message: "NidOAuth.initialize() must be called first.")
+            result(false)
+            return
+        }
+
+        NidOAuth.shared.requestLogin { [weak self] loginResult in
+            DispatchQueue.main.async {
+                guard let self else {
+                    result(false)
+                    return
+                }
+                switch loginResult {
+                case .success:
+                    self.emitSuccess(nil)
+                    result(true)
+                case .failure(let error):
+                    let (code, message) = self.nidErrorInfo(error)
+                    self.emitFailure(code: code, message: message)
+                    result(false)
+                }
+            }
+        }
+    }
+
+    func refresh(result: @escaping FlutterResult) {
+        guard isInitialized else {
+            emitFailure(code: "INITIALIZE_NOT_CALLED", message: "NidOAuth.initialize() must be called first.")
+            result(nil)
+            return
+        }
+
+        guard NidOAuth.shared.refreshToken != nil else {
+            emitFailure(code: "PARAMETERNOTSET", message: "Refresh token is not available.")
+            result(nil)
+            return
+        }
+
+        NidOAuth.shared.requestLogin { [weak self] loginResult in
+            DispatchQueue.main.async {
+                guard let self else {
+                    result(nil)
+                    return
+                }
+                switch loginResult {
+                case .success:
+                    self.emitSuccess(nil)
+                    result(nil)
+                case .failure(let error):
+                    let (code, message) = self.nidErrorInfo(error)
+                    self.emitFailure(code: code, message: message)
+                    result(nil)
+                }
+            }
+        }
+    }
+
+    func logout(result: @escaping FlutterResult) {
+        if isInitialized {
+            NidOAuth.shared.logout()
+        }
+        emitSuccess(nil)
+        result(true)
+    }
+
+    func release(result: @escaping FlutterResult) {
+        guard isInitialized else {
+            emitFailure(code: "INITIALIZE_NOT_CALLED", message: "NidOAuth.initialize() must be called first.")
+            result(false)
+            return
+        }
+
+        NidOAuth.shared.disconnect { [weak self] disconnectResult in
+            DispatchQueue.main.async {
+                guard let self else {
+                    result(false)
+                    return
+                }
+                switch disconnectResult {
+                case .success:
+                    self.emitSuccess(nil)
+                    result(true)
+                case .failure(let error):
+                    let (code, message) = self.nidErrorInfo(error)
+                    self.emitFailure(code: code, message: message)
+                    result(false)
+                }
+            }
+        }
+    }
+
+    func profile(result: @escaping FlutterResult) {
+        guard isInitialized,
+              let accessToken = NidOAuth.shared.accessToken,
+              !accessToken.isExpired else {
+            emitFailure(code: "401", message: "Unauthorized")
+            result(nil)
+            return
+        }
+
+        NidOAuth.shared.getUserProfile(accessToken: accessToken.tokenString) { [weak self] profileResult in
+            DispatchQueue.main.async {
+                guard let self else {
+                    result(nil)
+                    return
+                }
+                switch profileResult {
+                case .success(let profileMap):
+                    let normalized = self.normalizeProfileKeys(profileMap)
                     do {
-                        let encoder = JSONEncoder()
-                        encoder.keyEncodingStrategy = .convertToSnakeCase       // keys
-                        encoder.outputFormatting = .prettyPrinted       // JSON Formatting
-                        
-                        let jsonData = try encoder.encode(response)
-                        // print("jsonData:\(jsonData)")
+                        let jsonData = try JSONSerialization.data(
+                            withJSONObject: normalized,
+                            options: [.prettyPrinted]
+                        )
                         if let jsonString = String(data: jsonData, encoding: .utf8) {
-                            self.sink?([NaverLoginSdkConstant.Key.NaverLoginEventCallback.onSuccess: [resultCode, message, jsonString]])
-                            
-                            // 2026-02-20-Fri, profile function return response data, when it called onSuccess event.
-                            self.flutterResult?(jsonString)
+                            self.emitSuccess(["00", "success", jsonString])
+                            result(jsonString)
+                        } else {
+                            self.emitFailure(code: "201", message: "Failed to encode profile JSON.")
+                            result(nil)
                         }
                     } catch {
-                        self.sink!([NaverLoginSdkConstant.Key.NaverLoginEventCallback.onFailure: [String(error.asAFError?.responseCode ?? 201), "\(error.localizedDescription)"]])
-                        
-                        // 2026-02-20-Fri, profile return nil value, when it called Exception event.
-                        self.flutterResult?(nil)
-                        
+                        self.emitFailure(code: "201", message: error.localizedDescription)
+                        result(nil)
                     }
-                case .failure(let error) :
-                    self.sink!([NaverLoginSdkConstant.Key.NaverLoginEventCallback.onFailure: [String(error.responseCode ?? 201), "\(error.localizedDescription)"]])
-                    
-                    // 2026-02-20-Fri, profile function return nil value. when it called onFailure.
-                    self.flutterResult?(nil)
-                    
+                case .failure(let error):
+                    let (code, message) = self.nidErrorInfo(error)
+                    self.emitFailure(code: code, message: message)
+                    result(nil)
                 }
-                
-                // 2026-02-20-Fri, Clear the result callback after execution
-                self.flutterResult = nil
             }
-            
-        } else {
-            if self.sink != nil {
-                self.sink!([NaverLoginSdkConstant.Key.NaverLoginEventCallback.onFailure: ["401", "Unauthorized"]])
-                
-                // 2026-02-20-Fri, profile function return nil value, when it called onFailure event.
-                self.flutterResult?(nil)
-            }
-            
-            // 2026-02-20-Fri, flutterResult clear
-            self.flutterResult = nil
         }
     }
-    
+
     func getVersion() -> String {
-        return naverConnection?.getVersion() ?? "0"
+        return NidSDKVersion.current
     }
-    
+
     func getTokenType() -> String? {
-        return naverConnection?.tokenType
+        guard isInitialized, NidOAuth.shared.accessToken != nil else {
+            return nil
+        }
+        return "Bearer"
     }
-    
+
     func getAccessToken() -> String? {
-        return naverConnection?.accessToken
+        guard isInitialized else {
+            return nil
+        }
+        return NidOAuth.shared.accessToken?.tokenString
     }
-    
+
     func getRefreshToken() -> String? {
-        return naverConnection?.refreshToken
+        guard isInitialized else {
+            return nil
+        }
+        return NidOAuth.shared.refreshToken?.tokenString
     }
-    
+
     func getExpireAt() -> Date? {
-        return naverConnection!.accessTokenExpireDate
+        guard isInitialized else {
+            return nil
+        }
+        return NidOAuth.shared.accessToken?.expiresAt
+    }
+
+    // MARK: - Helpers
+
+    private func emitSuccess(_ payload: Any?) {
+        sink?([NaverLoginSdkConstant.Key.NaverLoginEventCallback.onSuccess: payload])
+    }
+
+    private func emitFailure(code: String, message: String) {
+        sink?([NaverLoginSdkConstant.Key.NaverLoginEventCallback.onFailure: [code, message]])
+    }
+
+    private func normalizeProfileKeys(_ raw: [String: String]) -> [String: String] {
+        var normalized: [String: String] = [:]
+        for (key, value) in raw {
+            switch key {
+            case "profile_image":
+                normalized["profileImage"] = value
+            case "enc_id":
+                normalized["encId"] = value
+            default:
+                normalized[key] = value
+            }
+        }
+        return normalized
+    }
+
+    private func nidErrorInfo(_ error: NidError) -> (code: String, message: String) {
+        switch error {
+        case .clientError(let detail):
+            let code: String
+            switch detail {
+            case .initalizeNotCalled:
+                code = "INITIALIZE_NOT_CALLED"
+            case .multipleInitalizationAttempt:
+                code = "MULTIPLE_INITIALIZATION_ATTEMPT"
+            case .missingClientConfiguration:
+                code = "MISSING_CLIENT_CONFIGURATION"
+            case .invalidClientConfigurationFormat:
+                code = "INVALID_CLIENT_CONFIGURATION_FORMAT"
+            case .canceledByUser:
+                code = "CANCELBYUSER"
+            case .unsupportedResponseType:
+                code = "UNSUPPORTED_RESPONSE_TYPE"
+            case .naverAppNotInstalled:
+                code = "NAVERAPPNOTINSTALLED"
+            case .presentationAnchorNotFound:
+                code = "PRESENTATION_ANCHOR_NOT_FOUND"
+            }
+            return (code, detail.errorDescription ?? error.localizedDescription)
+
+        case .serverError(let detail):
+            switch detail {
+            case .authError(let errorCode, let errorDescription):
+                return (errorCode, errorDescription ?? error.localizedDescription)
+            case .invalidState:
+                return ("INVALID_STATE", error.localizedDescription)
+            case .invalidURLResponse:
+                return ("INVALID_URL_RESPONSE", error.localizedDescription)
+            case .invalidResponseFormat:
+                return ("INVALID_RESPONSE_FORMAT", error.localizedDescription)
+            case .networkError(let underlyingError):
+                let code = (underlyingError as NSError?).map { String($0.code) } ?? "NETWORK_ERROR"
+                return (code, error.localizedDescription)
+            case .webAuthenticationInternalError(let underlyingError):
+                let code = (underlyingError as NSError?).map { String($0.code) } ?? "WEB_AUTH_ERROR"
+                return (code, error.localizedDescription)
+            }
+        }
     }
 }
