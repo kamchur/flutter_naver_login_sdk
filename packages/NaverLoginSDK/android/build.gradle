@@ -2,14 +2,14 @@ group = "net.lagerstroemia.naver_login_sdk"
 version = "1.0-SNAPSHOT"
 
 buildscript {
-    ext.kotlin_version = "2.1.0"
+    ext.kotlin_version = "2.4.0"
     repositories {
         google()
         mavenCentral()
     }
 
     dependencies {
-        classpath("com.android.tools.build:gradle:8.6.1")
+        classpath("com.android.tools.build:gradle:9.1.0")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version")
     }
 }
@@ -24,9 +24,7 @@ allprojects {
 apply plugin: "com.android.library"
 
 android {
-    if (project.android.hasProperty("namespace")) {
-        namespace = "net.lagerstroemia.naver_login_sdk"
-    }
+    namespace = "net.lagerstroemia.naver_login_sdk"
 
     compileSdk = 35
 
@@ -59,17 +57,15 @@ android {
         implementation("androidx.core:core-ktx:1.12.0")
         implementation("androidx.browser:browser:1.7.0")
         implementation("androidx.constraintlayout:constraintlayout:2.1.4")
-        implementation("androidx.security:security-crypto:1.1.0-alpha06")
+        implementation("androidx.security:security-crypto:1.1.0")
         implementation("androidx.fragment:fragment-ktx:1.6.2")
         implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.7.0")
         implementation("androidx.datastore:datastore-preferences:1.0.0")
         implementation("androidx.lifecycle:lifecycle-process:2.7.0")
 
         // Retrofit
-        implementation("com.squareup.retrofit2:retrofit:2.9.0")
-        implementation("com.squareup.retrofit2:converter-moshi:2.9.0")
-        implementation("com.squareup.retrofit2:converter-gson:2.9.0")
-        implementation("com.squareup.moshi:moshi:1.15.0")
+        implementation("com.squareup.retrofit2:retrofit:2.12.0")
+        implementation("com.squareup.retrofit2:converter-gson:2.12.0")
         implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
 
         // Lottie
@@ -79,8 +75,8 @@ android {
         implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.0")
         implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.0")
 
-        // Gson (Json is leak)
-        // implementation("com.google.code.gson:gson:2.10.1")
+        // Gson
+        implementation("com.google.code.gson:gson:2.13.1")
         // implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
 
         // error com.google.errorprone.annotations
