@@ -1,5 +1,5 @@
 # Changelog
-- [4.0.0](#4.0.0)
+- [4.0.1](#4.0.1)
 - [3.2.1](#3.2.1)
 - [3.2.0](#3.2.0)
 - [3.1.5](#3.1.5)
@@ -8,8 +8,8 @@
 
 <hr/>
 
-### 4.0.0
-Sat Dec 19, 2026
+### 4.0.1
+Sat Dec 20, 2026
 * Migrate Android plugin to support AGP 9+ built-in Kotlin (remove `kotlin-android` plugin and migrate `kotlinOptions` to `kotlin.compilerOptions`)
 * Migrate iOS plugin to Naver iOS Swift SDK `5.2.1` (`NidThirdPartyLogin`) and add Swift Package Manager (`Package.swift`) support alongside CocoaPods
 * Remove `Alamofire` dependency on iOS by using `NidOAuth.shared.getUserProfile`
